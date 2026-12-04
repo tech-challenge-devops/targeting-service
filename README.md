@@ -91,3 +91,29 @@ curl -X PUT http://localhost:8003/rules/enable-new-dashboard \
 }'
 ```
 Saída esperada: (O JSON da regra atualizada, com `"value": 75`).
+
+## Kubernetes (`k8s/`)
+
+Manifestos para implantar o `targeting-service` no EKS:
+
+| Arquivo | Conteúdo |
+|---|---|
+| `namespace.yaml` | Namespace `targeting` |
+| `serviceaccount.yaml` | ServiceAccount do pod |
+| `configmap.yaml` | Variáveis não sensíveis (`PORT`, `AUTH_SERVICE_URL`) |
+| `secret.yaml` | Variáveis sensíveis em base64 (`DATABASE_URL`) — **placeholders** |
+| `deployment.yaml` | Deployment com imagem do ECR, requests/limits e probes em `/health` |
+| `service.yaml` | Service `ClusterIP` na porta 8003 |
+| `ingress.yaml` | Rota `/rules` no Nginx Ingress |
+| `kustomization.yaml` | Aplica tudo de uma vez |
+
+Antes de aplicar:
+
+1. Troque `123456789012` pelo ID da sua conta AWS na imagem (`deployment.yaml`).
+2. Preencha o `secret.yaml` com os valores reais (saídas do Terraform), em base64:
+   `echo -n 'valor' | base64`. Não faça commit dos valores reais.
+
+```bash
+kubectl apply -k k8s/
+kubectl -n targeting get pods,svc,ingress
+```
